@@ -1,0 +1,119 @@
+<section class="blk" id="s00">
+  <h2><span class="tag">00</span>学习路线与全景</h2>
+
+  <div class="brief">
+    <h4>一页速览</h4>
+    <ul>
+      <li><b>问题</b>：故障发生到切除的几百毫秒里，变流器靠什么维持与电网的"同步"？</li>
+      <li><b>核心结论</b>：暂态同步稳定可以拆成两个独立问题——故障期间平衡点还在不在（存在性），切除瞬间状态在不在吸引域内（归属）。</li>
+      <li><b>关键公式</b>：$P=\dfrac{EU}{X}\sin\delta$。同步的本质是这条曲线上的功角平衡。</li>
+      <li><b>工程含义</b>：弱网（<span class="term" data-panel="scr">SCR 小</span>）把这条曲线整体压低，两个问题同时变难。</li>
+      <li><b>对应选题</b>：多机情形下，"存在性"与"归属"都不再是单机的一维问题，这就是本文档 04 块的落点。</li>
+    </ul>
+  </div>
+
+  <h3 id="s00-0">0. 本章定位</h3>
+
+  <p>这是导览块，不推公式，只做三件事：把后面五块的地图铺开、把"同步"这件事拆成两个可判定的问题、把每个问题对应的数学工具指出来。读者读完应该能回答一句话：<b>为什么暂态同步稳定不能只用一条 $P\text{–}\delta$ 曲线讲完。</b></p>
+
+  <p>后续接口：01 块推跟网（PLL）的二阶摆方程，02 块推构网（VSG）的摇摆方程，03 块把两者放进同一个时间尺度框架，04 块把单机推广到 $N$ 机网络。05、06 是写作与文献，不参与推导。</p>
+
+  <h3 id="s00-1">1. 物理图景</h3>
+
+  <p>先不用公式。想象一台变流器接着电网，中间隔着一条线路电抗 $X$。变流器想往电网送有功，就必须让自己的电压相角<b>超前</b>并网点一点。超前的这个角度就是功角 $\delta$。送得越多，$\delta$ 越大；送到某个角度，再怎么加力也送不出更多了——这就是<b>静态稳定极限</b>。</p>
+
+  <p>故障来了：并网点电压跌下去。同样的 $\delta$ 下能送出的功率突然变小，而原动机（或直流侧）还在按故障前的功率往里灌。于是转子/虚拟转子开始加速，$\delta$ 越飘越大。故障切除后电压恢复，曲线抬回原样，但此时 $\delta$ 已经跑远、$\dot\delta$ 已经很大——能不能拉回来，取决于切除得多早。</p>
+
+  <div class="diagram">
+    <p class="diagram-cap">图 00-1　四层知识结构：越往下越靠近"能写论文"的位置</p>
+    <div class="dgm">
+      <div class="stack">
+        <div class="box acc">第 1 层<small>电路与坐标变换<br>KVL / Clarke / Park</small></div>
+        <div class="box">第 2 层<small>同步环建模<br>PLL 摆方程 / 摇摆方程</small></div>
+        <div class="box">第 3 层<small>稳定判据<br>等面积 / 能量函数 / 特征值</small></div>
+        <div class="box warm">第 4 层<small>多机耦合与限流<br>本文档落点</small></div>
+      </div>
+      <div class="stack" style="gap:26px;margin-left:8px">
+        <div class="lbl">01、02 块的起点</div>
+        <div class="lbl">01（PLL）、02（VSG）的主体</div>
+        <div class="lbl">01–04 块的判据节</div>
+        <div class="lbl">04 块的全部，03 块为它铺路</div>
+      </div>
+    </div>
+  </div>
+
+  <h3 id="s00-2">2. 贯穿全篇的一条主线</h3>
+
+  <p>下面这条链是全篇的骨架。五块推导都是在给它填肉：01、02 各填一台机，03 填两台机的时间尺度差，04 填 $N$ 台机的网络耦合。</p>
+
+  <p><b>第 1 步｜从电路关系得到功率—角度关系。</b>一条电抗 $X$ 连接两个电压源，送端幅值 $E\angle\delta$、受端 $U\angle0$，则</p>
+
+  <div class="eq-row"><div class="eq">$$P_e=\frac{EU}{X}\sin\delta,\qquad Q_e=\frac{EU\cos\delta-U^2}{X}\tag{0-1}$$</div><span class="eq-no">(0-1)</span></div>
+
+  <p class="why"><b>由什么推来：</b>由受端节点的复功率 $S=U\left(\dfrac{E\angle\delta-U\angle0}{jX}\right)^{*}$ 取实部、虚部。这一步只用 KVL 和复功率定义，是全篇唯一一次"从电路出发"。</p>
+
+  <div class="eq-row"><div class="eq">$$J\dot\omega_m=P_m-P_e-D(\omega_m-\omega_0),\qquad \dot\delta=\omega_m-\omega_0\tag{0-2}$$</div><span class="eq-no">(0-2)</span></div>
+
+  <p class="why"><b>由什么推来：</b>(0-1) 给出电磁功率 $P_e(\delta)$，(0-2) 是转子（或虚拟转子）的牛顿第二定律。(0-1) 与 (0-2) 联立，就得到"功角怎么随故障演化"的全部动力学。<b>后面所有判据，本质都是在解这个二阶非线性系统。</b></p>
+
+  <p><b>第 2 步｜把故障过程切成三段。</b>故障前（曲线正常）、故障中（曲线压低甚至消失）、故障后（曲线恢复）。三段里 (0-1) 的形状不同，但 (0-2) 始终成立。</p>
+
+  <p><b>第 3 步｜问第一个问题：故障期间平衡点还在不在？</b>令 $P_e(\delta)=P_m$。如果故障把 $EU/X$ 压到小于 $P_m$，方程<b>无解</b>，系统从故障发生那一刻起就不可能回到同步，任何控制只能拖延时间。这就是"存在性"问题，数学上是<b>代数方程有解性 + 单调性</b>。</p>
+
+  <p><b>第 4 步｜问第二个问题：切除瞬间的状态在不在吸引域内？</b>有解也不代表能回去。切除时刻的 $(\delta,\dot\delta)$ 必须落在稳定平衡点的<span class="term" data-panel="basin">吸引域</span>内。这是"归属"问题，数学上是<b>能量函数 / 稳定域边界</b>。</p>
+
+  <p><b>第 5 步｜两个问题对应两类工具，也就对应两类论文。</b></p>
+
+  <table>
+    <thead><tr><th>问题</th><th>判据形态</th><th>典型工具</th><th>失效时会怎样</th></tr></thead>
+    <tbody>
+      <tr><td>存在性</td><td>代数不等式（$P_{\max}\ge P_m$）</td><td>功率极限、<span class="term" data-panel="scr">SCR</span> 约束、单调性</td><td>曲线整体压到 $P_m$ 以下，功角<span class="term" data-panel="deadzone">单调漂移</span></td></tr>
+      <tr><td>归属</td><td>临界切除角 $\delta_{cc}$ / 临界切除时间 $t_{cc}$</td><td><span class="term" data-panel="eac">等面积定则</span>、能量函数、稳定域</td><td>切除太晚，$\dot\delta$ 过大，飞出去</td></tr>
+    </tbody>
+  </table>
+
+  <p><span class="judge">【判断】</span>很多中文论文把这两件事混在一段里讲，用同一个"稳定裕度"指标同时描述两者。读的时候要自己拆开：它给的指标是在判"有没有解"，还是在判"在不在域内"。拆不开，就会把"功率不足"误读成"控制不够快"。</p>
+
+  <h3 id="s00-3">3. 参数一变，结论怎么变</h3>
+
+  <p>下面这条曲线把 (0-1) 画出来，三条线只改电网强度（<span class="term" data-panel="scr">SCR</span>）。鼠标移到曲线上任一点可读坐标。<b>看两件事</b>：曲线峰值（功率极限）随 SCR 下降而下降；同样负载功率 $P_m=0.8$ 对应的平衡点功角随 SCR 下降而右移——右移意味着留给故障加速的"余量"变小。</p>
+
+  <div class="plot-card">
+    <p class="plot-cap"><b>图 00-2</b>　$P\text{–}\delta$ 曲线随短路比变化（$E=U=1.0$，$X=1/\mathrm{SCR}$，标幺）。所用公式：(0-1)。</p>
+    <div class="plot" data-plot="scr_p"></div>
+  </div>
+
+  <p><span class="fact">【事实】</span>峰值 $P_{\max}=EU/X$ 与 SCR 成正比；$\mathrm{SCR}=1$ 时 $P_{\max}=1.0$，负载 0.8 对应的平衡点已在 $53^\circ$ 附近，故障后几乎没有加速余量。这就是"弱网难稳"的定量来源。</p>
+
+  <h3 id="s00-4">4. 七块怎么分工</h3>
+
+  <table>
+    <thead><tr><th>块</th><th>回答的问题</th><th>主线起点</th><th>主线终点</th></tr></thead>
+    <tbody>
+      <tr><td>01 跟网 GFL</td><td>PLL 为什么会在 $|\gamma|&gt;90^\circ$ 后自激？</td><td>并网点三相电压 $v_{abc}$</td><td>$\delta_{cc}$、$t_{cc}$、SCR 硬约束</td></tr>
+      <tr><td>02 构网 GFM</td><td>限流一投入，为什么功角会单调漂移？</td><td>主电路 KVL</td><td>限流死区条件</td></tr>
+      <tr><td>03 混合</td><td>两个同步环时间常数差多少才能分开算？</td><td>$\tau_{pll}/\tau_{vsg}$</td><td>降阶模型与稳定域边界</td></tr>
+      <tr><td>04 多构网</td><td>$N$ 台机的耦合怎么进判据？</td><td>网络节点方程 $Y_{bus}$</td><td>耦合判据、相位跳变临界条件</td></tr>
+      <tr><td>05 写作</td><td>这些结论怎么写成能投的稿？</td><td>摘要第一句</td><td>投稿前自查表</td></tr>
+      <tr><td>06 文献</td><td>哪些结论有出处、哪些还是线索？</td><td>检索式</td><td>可引用判定</td></tr>
+    </tbody>
+  </table>
+
+  <h3 id="s00-5">5. 自测</h3>
+
+  <div class="quiz">
+    <ol>
+      <li>把 (0-1) 的 $E$ 换成 $1.05$、$U$ 换成 $0.95$、$X=0.5$，峰值功率是多少？负载 1.5 时有无平衡点？</li>
+      <li>故障期间 $EU/X=0.7$、$P_m=0.8$，此时"存在性"结论是什么？控制系统还能做什么？</li>
+      <li>为什么说"存在性"和"归属"必须分开判？给出一个两者结论相反的算例场景。</li>
+    </ol>
+    <details>
+      <summary>参考答案</summary>
+      <p>1. $P_{\max}=1.05\times0.95/0.5=1.995$；负载 1.5 有解，平衡点 $\delta=\arcsin(1.5/1.995)=48.8^\circ$。</p>
+      <p>2. $0.7&lt;0.8$，无解，系统必然失步；控制只能延缓漂移速度（减小加速面积），不能恢复同步。</p>
+      <p>3. 故障期间 $P_{\max}$ 恰好略大于 $P_m$（有解），但故障持续时间长、切除时 $\dot\delta$ 已超过临界角速度——存在性成立而归属不成立，切除后仍失步。</p>
+    </details>
+  </div>
+
+  <p class="doc-foot">本块对应讲义 <code>00-学习路线与全景.md</code>。旁线面板：SCR、惯量常数、等面积定则、吸引域、时间尺度分解、限流死区。</p>
+</section>

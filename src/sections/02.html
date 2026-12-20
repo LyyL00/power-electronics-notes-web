@@ -1,0 +1,196 @@
+<section class="blk" id="s02">
+  <h2><span class="tag">02</span>构网 GFM：摇摆方程、曲线下移与限流死区</h2>
+
+  <div class="brief">
+    <h4>一页速览</h4>
+    <ul>
+      <li><b>问题</b>：构网变流器自己"定"电压相位，为什么故障切除、电压恢复后还是回不到同步？</li>
+      <li><b>核心结论</b>：限流一旦饱和，$P\text{–}\delta$ 曲线被削成平顶；平顶低于 $P_m$ 时功角单调漂移，且电压恢复也退不出限流——角度与限流互为因果。</li>
+      <li><b>关键公式</b>：$|\delta|\le\delta_{ex}=\arccos\left(1-\dfrac{(I_{\max}X)^2}{2}\right)$。</li>
+      <li><b>工程含义</b>：死区不是"切除太晚"，而是<b>故障期间就注定</b>；调限流阈值往往治不了。</li>
+      <li><b>对应选题</b>：三种修复手段（改功角 / 改切换面 / 抗饱和）各自对应一类控制器改造，是可写的三条线。</li>
+    </ul>
+  </div>
+
+  <h3 id="s02-0">0. 本章定位</h3>
+  <p>01 块的同步机构是 PLL（跟网），本章换成 VSG（构网）。两条路线的方程"同构"（都是二阶摆），但限流行为完全相反：跟网天生是电流源，限流只是"顶到上限"；构网天生是电压源，限流意味着<b>控制模式切换</b>，而切换会改写整个功率—角度关系。这个差别是 03 块混合系统分析的起点。</p>
+
+  <h3 id="s02-1">1. 物理图景</h3>
+  <p>构网变流器把自己当成一台"理想同步机"：内部有一个虚拟转子，转子角度就是输出电压的相位。负载要多少功率，转子就摆到对应角度；功率不平衡，转子就加减速。这套机制的好处是<b>不依赖电网相位</b>——电网相位跳变它也不怕；坏处是<b>它必须能输出电压</b>。</p>
+  <p>故障时电网电压跌落，变流器仍想维持端电压，电流就会冲高。器件不允许，于是限流动作：变流器从"电压源"退化成一个"电流被钉死的电流源"。此时它能送出的有功被一个常数卡住，而虚拟转子还在按 $P_m$ 加速——功角一路漂移。更麻烦的是，等电压恢复了，它想切回电压源，却发现"要维持当前功角所需的电流"仍然超过限值，于是又饱和回去。<b>这就是限流死区。</b></p>
+
+  <div class="diagram">
+    <p class="diagram-cap">图 02-1　构网变流器主电路（符号与 (2-1)(2-4) 一致）</p>
+    <div class="dgm">
+      <div class="box acc">虚拟内电势<small>$E\angle\delta$，由 VSG 给出</small></div>
+      <div class="arrow">→</div>
+      <div class="box">虚拟阻抗 $X_v$<small>可选，限流时投入</small></div>
+      <div class="arrow">→</div>
+      <div class="box">滤波电感 $L_f$<small>电流 $i$，受 $I_{\max}$ 约束</small></div>
+      <div class="arrow">→</div>
+      <div class="box acc">并网点 PCC<small>$U\angle0$</small></div>
+      <div class="arrow">→</div>
+      <div class="box">电网 $X_g$<small>$\mathrm{SCR}=1/X_g$</small></div>
+    </div>
+    <p class="dgm feed">总电抗 $X=X_v+L_f+X_g$。构网的关键：$E$ 与 $\delta$ 是<b>控制器状态</b>，不是测量值。</p>
+  </div>
+
+  <h3 id="s02-2">2. 主线推导</h3>
+
+  <h4>第 1 步｜从主电路 KVL 到功率—角度关系</h4>
+  <p>内电势 $\dot E=E\angle\delta$ 经电抗 $X$ 接电网 $\dot U=U\angle0$：</p>
+  <div class="eq-row"><div class="eq">$$\dot I=\frac{E\angle\delta-U\angle0}{jX},\qquad S=3\dot E\dot I^{*}\tag{2-1}$$</div></div>
+  <p class="why"><b>由什么推来：</b>KVL 给出电流，复功率定义给出 $S$。展开取实部、虚部：</p>
+  <div class="eq-row"><div class="eq">$$P_e=\frac{3EU}{2X}\sin\delta,\qquad Q_e=\frac{3}{2}\cdot\frac{EU\cos\delta-U^2}{X}\tag{2-2}$$</div></div>
+  <p class="why"><b>为什么有 $3/2$：</b>幅值不变 Park 变换下 $P=\frac32(u_di_d+u_qi_q)$。标幺制下 $E=U=1$，系数归一，得本章主用形式：</p>
+  <div class="eq-row"><div class="eq">$$P_e=\frac{EU}{X}\sin\delta\tag{2-3}$$</div></div>
+
+  <p class="why"><b>三个必须写明的假设：</b>① 忽略电阻 $R\ll X$（$R/X&gt;0.3$ 时误差不可忽略）；② 线路纯感性，忽略电容（高串补、电缆为主时另建模型）；③ 基波相量近似，内环带宽须显著高于同步环带宽，否则 $E$ 跟不上 $\delta$，(2-3) 会高估同步转矩。详见 <span class="term" data-panel="xr">$X\gg R$ 假设</span>。</p>
+
+  <h4>第 2 步｜转子运动方程（标幺）</h4>
+  <div class="eq-row"><div class="eq">$$J\frac{d\omega}{dt}=P_m-P_e-D(\omega-\omega_0),\qquad \frac{d\delta}{dt}=\omega-\omega_0\tag{2-4}$$</div></div>
+  <p class="why"><b>由什么推来：</b>牛顿第二定律用于虚拟转子：转矩差 = 转动惯量 × 角加速度。用 <span class="term" data-panel="hconst">惯性常数</span> $H=J\omega_s^2/(2S_{base})$ 消去 $J$（$J$ 与 $D$ 的量级见 <span class="term" data-panel="jd">$J$/$D$ 整定</span>，与同步机的逐项对应见 <span class="term" data-panel="vsg-equiv">VSG 同构</span>）：</p>
+  <div class="eq-row"><div class="eq">$$\frac{2H}{\omega_s}\frac{d^2\delta}{dt^2}=P_m-P_e-\frac{D_{pu}}{\omega_s}\frac{d\delta}{dt}\tag{2-5}$$</div></div>
+  <p class="why"><b>关键性质：</b>(2-4)(2-5) 里没有"自恢复"项。只要 $P_m&gt;P_e$ 持续存在，$\delta$ 就单调增大。这与 PLL 的 (1-9) 不同——(1-9) 有 $k_iU\sin\gamma$ 这个"回复力"，构网的回复力完全来自 $P_e(\delta)$ 本身随 $\delta$ 的变化。</p>
+
+  <div class="diagram">
+    <p class="diagram-cap">图 02-2　VSG 控制框图（有功环 = (2-4)，无功环给 $E$）</p>
+    <div class="dgm">
+      <div class="box">$P_m$<small>功率指令</small></div>
+      <div class="arrow">→</div>
+      <div class="box">$\ominus$<small>功率偏差</small></div>
+      <div class="arrow">→</div>
+      <div class="box warm">$1/(2Hs)$<small>虚拟惯量</small></div>
+      <div class="arrow">→</div>
+      <div class="box">$\Delta\omega$<small>$\to\delta=\int\Delta\omega$</small></div>
+      <div class="arrow">→</div>
+      <div class="box acc">$E\angle\delta$</div>
+    </div>
+    <div class="dgm" style="margin-top:10px">
+      <div class="box">$Q_m$</div><div class="arrow">→</div>
+      <div class="box">$\ominus$</div><div class="arrow">→</div>
+      <div class="box">$k_q/s$<small>无功积分</small></div><div class="arrow">→</div>
+      <div class="box acc">$E$（幅值）</div>
+      <div class="lbl">← 无功—电压通道，04 块多机耦合的第二条通路</div>
+    </div>
+  </div>
+
+  <h4>第 3 步｜故障期间：曲线整体下移</h4>
+  <p>残压 $U_f=kU_0$，故障期间电抗 $X_f$：</p>
+  <div class="eq-row"><div class="eq">$$P_e^{f}=\frac{E\,kU_0}{X_f}\sin\delta\tag{2-6}$$</div></div>
+  <p class="why"><b>由什么推来：</b>把 (2-3) 中的 $U$ 换成 $kU_0$、$X$ 换成 $X_f$。$k$ 只缩放幅值、不改正弦形状——<b>整条曲线相对 $P_m$ 下移</b>。这里默认 $P_m$ 故障期间不变（上层调度/功率外环时间常数在百毫秒到秒级，故障通常 &lt;0.5 s）。</p>
+
+  <h4>第 4 步｜存在性：临界残压</h4>
+  <div class="eq-row"><div class="eq">$$k_{cr}=\frac{P_mX_f}{EU_0}\tag{2-7}$$</div></div>
+  <p class="why"><b>由什么推来：</b>令 $P_m=P_e^f$ 有解，即峰值 $\ge P_m$。$k&lt;k_{cr}$ 时方程无解，<b>系统从故障开始就不可能恢复同步</b>。</p>
+  <div class="eq-row"><div class="eq">$$\frac{d\omega}{dt}=\frac{P_m-P_e^f(\delta)}{J}&gt;0,\quad\forall\delta\tag{2-8}$$</div></div>
+  <p class="why"><b>这就是"撑到切除"的数学含义</b>（严格证明见 <span class="term" data-panel="monodrift">单调漂移</span>）：故障期间没有任何控制能把 $\delta$ 拉回来，只能减小加速度、争取时间。<b>注意</b>：(2-8) 是充分条件不是必要条件；$k&gt;k_{cr}$ 但 $\delta$ 已越过故障期间不稳定平衡点 $\delta_u^f=\pi-\arcsin(k_{cr}/k)$ 时，同样会漂移。</p>
+
+  <h4>第 5 步｜等面积定则（闭式解）</h4>
+  <div class="eq-row"><div class="eq">$$\cos\delta_{cc}=\frac{K_p\cos\delta_u-K_f\cos\delta_0+P_m(\delta_u-\delta_0)}{K_p-K_f}\tag{2-9}$$</div></div>
+  <p class="why"><b>由什么推来：</b>$A_{acc}=\int_{\delta_0}^{\delta_c}(P_m-P_e^f)d\delta$，$A_{dec}=\int_{\delta_c}^{\delta_u}(P_e^p-P_m)d\delta$，令两者相等并整理；其中 $K_f=EkU_0/X_f$、$K_p=EU_0/X_p$、$\delta_u=\pi-\arcsin(P_mX_p/(EU_0))$。<b>读法</b>：$\delta_{cc}$ 随 $k$ 减小而减小，随 $X_p$ 增大而减小；$K_f\to K_p$ 时分母趋零（故障前后曲线重合，本就没有加速面积），概念退化属正常。</p>
+
+  <h4>第 6 步｜临界切除时间</h4>
+  <div class="eq-row"><div class="eq">$$\frac{H}{\omega_s}\left(\frac{d\delta}{dt}\right)^2=A_{acc}(\delta)\;\Rightarrow\;t_{cr}=\sqrt{\frac{H}{\omega_s}}\int_{\delta_0}^{\delta_{cc}}\frac{d\delta}{\sqrt{A_{acc}(\delta)}}\tag{2-10}$$</div></div>
+  <p class="why"><b>由什么推来：</b>(2-5) 两边乘 $\dot\delta$ 积分一次得能量关系，再分离变量。<b>物理意义</b>：$t_{cr}$ 由加速面积沿轨迹累积的快慢决定；$A_{acc}$ 在积分号内开方，所以故障深度对 $t_{cr}$ 的影响是<b>非线性</b>的。工程上直接数值积分 (2-10)，不必解微分方程。</p>
+
+  <h4>第 7 步｜限流如何改写曲线</h4>
+  <p>限流是硬约束（器件热极限，典型 $I_{\max}=1.1\sim1.5$ pu，持续 1–2 s）。三类方案对 $P_e(\delta)$ 的改写完全不同（对比表见 <span class="term" data-panel="limit3">三类限流方案</span>）：</p>
+  <div class="eq-row"><div class="eq">$$P_e^{cl}=\min\left(K_f\sin\delta,\;U_fI_{\max}\right)\tag{2-11}$$</div></div>
+  <p class="why"><b>由什么推来：</b>d-q 轴优先限流下 $i_d=\sqrt{I_{\max}^2-i_q^2}$，有功被压成"正弦削顶"。<b>$|\delta|&lt;\delta_1=\arcsin(U_fI_{\max}/K_f)$ 段仍随 $\delta$ 上升，之后为常数</b>；常数段与 $P_m$ 无交点，所以一旦进入平顶，限流期间就不存在平衡点。虚拟阻抗方案 (2-12) 则是连续下压，不产生切换面：</p>
+  <div class="eq-row"><div class="eq">$$X_{eff}=X+X_v(I),\qquad P_e=\frac{EU_0}{X_{eff}}\sin\delta\tag{2-12}$$</div></div>
+
+  <div class="diagram">
+    <p class="diagram-cap">图 02-3　三类限流的 $P\text{–}\delta$ 外特性对比</p>
+    <div class="dgm">
+      <div class="stack">
+        <div class="box warm">① 电流参考饱和<small>正弦削顶，出现平顶与负斜率段</small></div>
+        <div class="box">② 虚拟阻抗<small>正弦整体下压，连续可微</small></div>
+        <div class="box">③ 参考值切换<small>曲线跳变，向量场不连续</small></div>
+      </div>
+      <div class="stack" style="gap:22px;margin-left:10px">
+        <div class="lbl">风险：优先级切换引起转矩突变</div>
+        <div class="lbl">风险：$X_v$ 过大导致自失步</div>
+        <div class="lbl">风险：抖动、退出失败 → 死区</div>
+      </div>
+    </div>
+  </div>
+
+  <h4>第 8 步｜限流死区的判据</h4>
+  <p>能不能退出限流，取决于"电压源模式下维持当前功角需要多少电流"：</p>
+  <div class="eq-row"><div class="eq">$$I_{req}(\delta)=\frac{\left|E\angle\delta-U_0\right|}{X}=\frac{\sqrt{E^2+U_0^2-2EU_0\cos\delta}}{X}\tag{2-13}$$</div></div>
+  <p class="why"><b>由什么推来：</b>相量差的模。退出集 = $\{I_{req}\le I_{\max}\}$。取 $E=U_0=1$ 解出：</p>
+  <div class="eq-row"><div class="eq">$$|\delta|\le\delta_{ex}=\arccos\left(1-\frac{(I_{\max}X)^2}{2}\right)\tag{2-14}$$</div></div>
+  <p class="why"><b>这是本章最该记住的判据</b>：限流能否退出，<b>只取决于功角是否落在 $\pm\delta_{ex}$ 内</b>，与电流"看起来降下来了"无关。带滞环 $h$ 时收紧为 $I_{req}\le I_{\max}(1-h)$——加大回差能防抖动，但扩大死区。</p>
+  <p>死区成立需要三条之一（对应三种修复手段）：</p>
+  <ol>
+    <li><b>角度不可行</b>：限流平衡角 $|\delta_{cl}|&gt;\delta_{ex}$。若限流期间电流近似与内电势同相，$\delta_{cl}=\arccos\left(P_m/(U_0I_{\max})\right)$。→ 修复：<b>重构功率指令</b>，把 $\delta$ 拉回退出集。</li>
+    <li><b>边界滑动</b>：切换面两侧向量场都指向 $|I|\ge I_{\max}$（$\nabla h\cdot f^{\pm}\ge0$），轨迹被粘在约束面上。→ 修复：<b>改切换面</b>（滞环、软化）。</li>
+    <li><b>积分饱和</b>：限流期间电压环积分器累积，$E_{int}$ 远大于 1，一释放就再次越限，形成"释放—饱和"极限环。→ 修复：<b>抗饱和</b>（条件积分）。</li>
+  </ol>
+  <p><span class="judge">【判断】</span>只调限流阈值 $I_{\max}$ 往往三条都治不了，这是许多工程试错的根源。</p>
+
+  <h3 id="s02-3">3. 判据汇总</h3>
+  <table>
+    <thead><tr><th>判据</th><th>条件</th><th>回答什么</th></tr></thead>
+    <tbody>
+      <tr><td>存在性</td><td>$k\ge k_{cr}=P_mX_f/(EU_0)$</td><td>故障期间还有没有平衡点</td></tr>
+      <tr><td>限流存在性</td><td>$k\ge k_{cr}^{cl}=P_m/(U_0I_{\max})$</td><td>削顶后平顶是否仍高于 $P_m$</td></tr>
+      <tr><td>动态</td><td>$\delta(t_{cl})\le\delta_{cc}$</td><td>切除够不够快</td></tr>
+      <tr><td>限流退出</td><td>$|\delta|\le\delta_{ex}$</td><td>电压恢复后能不能退回电压源</td></tr>
+    </tbody>
+  </table>
+
+  <h3 id="s02-4">4. 算例与曲线</h3>
+  <p><b>参数</b>：$E=U_0=1$、$P_m=0.8$、$X=X_f=X_p=0.5$（SCR=2）、$I_{\max}=1.2$、$H=3$ s、$D_{pu}=2$。</p>
+
+  <div class="plot-card">
+    <p class="plot-cap"><b>图 02-4</b>　不同残压下 $P\text{–}\delta$ 曲线与限流削顶（$I_{\max}=1.2$，$X=0.5$）。所用公式：(2-6)(2-11)；虚线为 $P_m=0.8$。</p>
+    <div class="plot" data-plot="gfm_pdelta"></div>
+  </div>
+  <p><b>看图</b>：$k=0.10$ 时正弦峰值只有 $0.2$、平顶 $0.12$，整条曲线在 $P_m$ 之下，故障一开始就注定漂移；$k=0.20$ 峰值 $0.4$，仍无交点；<b>$k=0.50$ 时正弦峰值 $1.0$ 已高于 $P_m$，但限流把曲线压到平顶 $0.6$，交点被削掉了</b>。只有 $k=1.0$ 时峰值 $2.0$、平顶 $1.2$ 都高于 $P_m$，才有平衡点 $\delta_0=23.6^\circ$。</p>
+  <p><span class="fact">【事实】</span>这张图给出一个比 (2-7) 更严的结论：无压差判据是 $k_{cr}=P_mX_f/(EU_0)=0.4$，但计入限流后抬到 $k_{cr}^{cl}=P_m/(U_0I_{\max})=0.667$。<b>限流把"能恢复"的残压门槛提高了 67%</b>。</p>
+
+  <div class="plot-card">
+    <p class="plot-cap"><b>图 02-5</b>　临界切除时间随惯量常数变化（两种故障深度，$H=3$ s 时 266.6 / 299 ms）。所用公式：(2-10) 数值积分，$t_{cr}\propto\sqrt{H}$。</p>
+    <div class="plot" data-plot="gfm_tcr_h"></div>
+  </div>
+  <p><b>看图</b>：两条线是严格的 $\sqrt{H}$ 关系——$H$ 从 3 s 加到 6 s，$t_{cr}$ 只放大 $\sqrt2$ 倍，而不是 2 倍。<b>惯量买来的时间是"开方"的</b>，这是很多"加大 $J$ 提升稳定性"论述里没算清的账。</p>
+
+  <div class="plot-card">
+    <p class="plot-cap"><b>图 02-6</b>　限流退出集边界 $\delta_{ex}$ 随 $I_{\max}X$ 变化。所用公式：(2-14)。</p>
+    <div class="plot" data-plot="gfm_ex"></div>
+  </div>
+  <p><b>看图</b>：$I_{\max}=1.2$、$X=0.5$ 时 $\delta_{ex}=34.9^\circ$；若故障后功角停在 $70^\circ$，远在退出集之外，限流必然自持。图中曲线在 $I_{\max}X=2$ 处升到 $180^\circ$ 后中断——超过该点方程无解，意味着任何功角都无法退出。</p>
+
+  <table>
+    <thead><tr><th>残压 $k$</th><th>0.10</th><th>0.20</th><th>0.30</th><th>0.40</th><th>0.50</th></tr></thead>
+    <tbody>
+      <tr><td>$\delta_{cc}$/(°)</td><td class="num">91.3</td><td class="num">93.4</td><td class="num">98.1</td><td class="num">103.5</td><td class="num">110.0</td></tr>
+      <tr><td>$t_{cr}$/ms</td><td class="num">253</td><td class="num">267</td><td class="num">299</td><td class="num">341</td><td class="num">403</td></tr>
+    </tbody>
+  </table>
+  <p><span class="fact">【事实】</span>表中数字由 (2-11) 分段曲线二分求根、再用 (2-13) 数值积分得到（$H=3$ s）。<b>注意 $\delta_{cc}$ 可以超过 $90^\circ$</b>：01 块里 $90^\circ$ 的上限来自 PLL 阻尼过零，是跟网特有的；构网的边界是不稳定平衡点 $\delta_u=\pi-\arcsin(k_{cr}/k)$，本例 $k=0.5$ 时 $\delta_u=156^\circ$，故 $110^\circ$ 仍可用。若直接用 (2-9) 不含限流的闭式解，会得到偏乐观的 $\delta_{cc}$，必须用 (2-11) 复核。</p>
+
+  <h3 id="s02-5">5. 常见误区</h3>
+  <div class="pit"><p><span class="wrong">错</span>：认为限流死区是"切除太晚"造成的，于是拼命加快保护。<br><span class="right">对</span>：死区是故障期间 $P_e$ 被削顶导致的<b>必然结果</b>，切除再快也回不去；要改的是限流外特性或功率指令。</p></div>
+  <div class="pit"><p><span class="wrong">错</span>：看到母线电压已恢复，就判断"电压支撑没问题"。<br><span class="right">对</span>：变流器端电压停在 0.7–0.8 pu 的根因往往是功角没回去、限流退不出，电压环再努力也没用。</p></div>
+  <div class="pit"><p><span class="wrong">错</span>：把 $J$ 设得越大越"稳"。<br><span class="right">对</span>：$J$ 大只延长 $t_{cr}$（$\propto\sqrt{H}$），但同时拖慢功率响应、加剧与内环/限流的冲突；且 $J$ 不改变存在性判据。</p></div>
+
+  <h3 id="s02-6">6. 自测</h3>
+  <div class="quiz">
+    <ol>
+      <li>$E=U_0=1$、$X=0.6$、$I_{\max}=1.2$，求 $\delta_{ex}$。若故障后功角停在 $70^\circ$，限流能退出吗？</li>
+      <li>为什么虚拟阻抗方案"不产生切换面"就更好？用 (2-12) 解释。</li>
+      <li>(2-9) 在什么情况下会给出偏乐观的 $\delta_{cc}$？</li>
+    </ol>
+    <details>
+      <summary>参考答案</summary>
+      <p>1. $I_{\max}X=0.72$，$(I_{\max}X)^2=0.5184$，$\delta_{ex}=\arccos(1-0.2592)=\arccos0.7408=42.2^\circ$。$70^\circ&gt;42.2^\circ$，<b>不能退出</b>，限流自持；要退出须把功角压回 $42^\circ$ 以内（如重构功率指令）。</p>
+      <p>2. $X_v(I)$ 是电流的连续函数，$P_e(\delta)$ 连续可微，向量场不跳变，因此不存在"粘在约束面上"的滑动模态，也就没有第 2 类死区。</p>
+      <p>3. 当限流把故障期间曲线削顶、或 $\delta_{cc}$ 超过 $90^\circ$（阻尼/限流边界）时，(2-9) 的分段积分前提被破坏，结果偏乐观。</p>
+    </details>
+  </div>
+
+  <p class="doc-foot">本块对应讲义 <code>02-构网GFM暂态稳定与限流死区.md</code>。旁线：VSG 与摇摆方程、$X\gg R$、三类限流、$J$/$D$、临界切除时间、单调漂移、等面积定则、惯性常数。</p>
+</section>

@@ -1,0 +1,178 @@
+<section class="blk" id="s01">
+  <h2><span class="tag">01</span>跟网 GFL：PLL 摆方程与临界切除角</h2>
+
+  <div class="brief">
+    <h4>一页速览</h4>
+    <ul>
+      <li><b>问题</b>：跟网变流器靠 PLL 测相位，故障时电网电压跌落、相位跳变，PLL 为什么会失锁甚至自激？</li>
+      <li><b>核心结论</b>：PLL 闭环等价于一个阻尼随功角变化的单摆；$|\gamma|&gt;90^\circ$ 时阻尼为负，系统自激。</li>
+      <li><b>关键公式</b>：$\ddot\gamma+k_pU\cos\gamma\,\dot\gamma+k_iU\sin\gamma=0$。</li>
+      <li><b>工程含义</b>：弱网把 $t_{cr}$ 压缩近 40%，且失稳边界是 $90^\circ$ 而不是同步机的 $180^\circ-\delta_0$。</li>
+      <li><b>对应选题</b>：限流饱和期间等效增益突变后，摆方程的阻尼符号怎么翻——这是 04 块多机判据的单机基础。</li>
+    </ul>
+  </div>
+
+  <h3 id="s01-0">0. 本章定位</h3>
+  <p>前置：00 块的 (0-1)(0-2)、Clarke/Park 变换。本章只做一台机，把"跟网"这条路的同步机理推到可算的临界切除角。02 块换一套同步机构（VSG），03 块把两者放在一起比较时间尺度，04 块推广到多机。</p>
+
+  <h3 id="s01-1">1. 物理图景</h3>
+  <p>跟网变流器是<b>电流源</b>：它不决定自己的电压相位，而是用 <span class="term" data-panel="pll">PLL</span> 去"听"电网相位，然后按这个相位注入电流。PLL 听到的相位如果偏了，注入电流的相位就偏，功率就偏，反过来又影响并网点电压——这是一个闭环。</p>
+  <p>故障期间有两件事同时发生：并网点电压幅值跌落（PLL 的"信号"变弱，等效增益变小、响应变慢），相位可能跳变（PLL 的"目标"突然移动）。两者叠加，PLL 的输出角 $\theta_p$ 追不上电网角 $\theta_g$，误差角 $\gamma=\theta_g-\theta_p$ 越拉越大。$\gamma$ 大到一定程度，PLL 的阻尼项变负，误差不但不收敛反而加速扩大——这就是跟网变流器的"失步"。</p>
+
+  <div class="diagram">
+    <p class="diagram-cap">图 01-1　跟网变流器并网主电路（符号与 (1-1)(1-11) 一致）</p>
+    <div class="dgm">
+      <div class="box">变流器桥臂<small>$v_{abc}$ 由电流环决定</small></div>
+      <div class="arrow">→</div>
+      <div class="box">滤波电感 $L_f$<small>电流 $i_{abc}$</small></div>
+      <div class="arrow">→</div>
+      <div class="box acc">并网点 PCC<small>实测 $v_{abc}$、$U$、$\theta_g$</small></div>
+      <div class="arrow">→</div>
+      <div class="box">电网等值电抗 $X_g$<small>$\mathrm{SCR}=1/X_g$</small></div>
+      <div class="arrow">→</div>
+      <div class="box">无穷大母线<small>$U_g\angle0$</small></div>
+    </div>
+    <p class="dgm feed">$v_{abc}$ 从 PCC 取出 → 送 PLL 测 $\theta_p$ → 送电流环定相位。故障时 PCC 电压跌落，这两条支路同时受影响。</p>
+  </div>
+
+  <h3 id="s01-2">2. 主线推导：从三相电压到摆方程</h3>
+
+  <h4>第 1 步｜并网点三相电压</h4>
+  <p>设并网点三相对称、角频率 $\omega_0$、幅值 $U$、初相 $\theta_g$：</p>
+  <div class="eq-row"><div class="eq">$$v_a=U\cos\theta_g,\quad v_b=U\cos\left(\theta_g-\tfrac{2\pi}{3}\right),\quad v_c=U\cos\left(\theta_g+\tfrac{2\pi}{3}\right)\tag{1-1}$$</div><span class="eq-no">(1-1)</span></div>
+
+  <h4>第 2 步｜Clarke 变换到静止坐标系</h4>
+  <div class="eq-row"><div class="eq">$$v_\alpha=\tfrac23\left(v_a-\tfrac12v_b-\tfrac12v_c\right),\qquad v_\beta=\tfrac{1}{\sqrt3}\left(v_b-v_c\right)\tag{1-2}$$</div><span class="eq-no">(1-2)</span></div>
+  <p class="why"><b>由什么推来：</b>把 (1-1) 代入 (1-2) 并化简，得 $v_\alpha=U\cos\theta_g$、$v_\beta=U\sin\theta_g$。<b>这一步的意义</b>：三相三个量被压成两相一个旋转矢量，幅值不变、信息不丢。矩阵形式与两种系数约定见旁线 <span class="term" data-panel="clarke">Clarke 变换</span>。</p>
+
+  <h4>第 3 步｜Park 变换到 PLL 估计的旋转坐标系</h4>
+  <div class="eq-row"><div class="eq">$$\begin{bmatrix}v_d\\v_q\end{bmatrix}=\begin{bmatrix}\cos\theta_p&\sin\theta_p\\-\sin\theta_p&\cos\theta_p\end{bmatrix}\begin{bmatrix}v_\alpha\\v_\beta\end{bmatrix}\tag{1-3}$$</div><span class="eq-no">(1-3)</span></div>
+  <p class="why"><b>由什么推来：</b>把 $v_\alpha,v_\beta$ 代入 (1-3)：</p>
+  <div class="eq-row"><div class="eq">$$v_d=U\cos(\theta_g-\theta_p),\qquad v_q=U\sin(\theta_g-\theta_p)\tag{1-4}$$</div><span class="eq-no">(1-4)</span></div>
+  <p class="why"><b>关键观察：</b>令 $\gamma=\theta_g-\theta_p$，则 $v_q=U\sin\gamma$。<b>$v_q$ 就是相位误差的"测量值"</b>——PLL 对准时 $\gamma=0$、$v_q=0$。这就是"为什么用 $v_q$ 做误差信号"（旁线 <span class="term" data-panel="park">Park 变换</span> 给了几何解释）。</p>
+
+  <h4>第 4 步｜小角度线性化</h4>
+  <div class="eq-row"><div class="eq">$$v_q=U\sin\gamma\;\approx\;U\gamma\qquad(|\gamma|\ll1)\tag{1-5}$$</div><span class="eq-no">(1-5)</span></div>
+  <p class="why"><b>由什么推来：</b>$\sin\gamma$ 的泰勒展开取一次项。<b>注意</b>：这个近似只在稳态附近成立，暂态大扰动时必须保留 $\sin\gamma$，这正是后面"阻尼变负"的来源。完整线性化（含 $v_d$ 耦合项）见 <span class="term" data-panel="pll-lin">PLL 小信号线性化 ★</span>。</p>
+
+  <h4>第 5 步｜PI 调节器：为什么输出是角频率而不是角度</h4>
+  <div class="eq-row"><div class="eq">$$\omega_p=\omega_0+k_pv_q+k_ix,\qquad \dot x=v_q\tag{1-6}$$</div><span class="eq-no">(1-6)</span></div>
+  <p class="why"><b>为什么这样写：</b>PLL 的输出是相位 $\theta_p$，而相位是频率的积分。若 PI 直接输出角度，积分环节就不在环路里，稳态会有静差；把 PI 的输出定义成<b>频率修正量</b>，再经 VCO（积分器）变成相位，环路里就有两个积分器（PI 的 $k_i$ 支路 + VCO），构成<b>II 型环路</b>，对相位阶跃无静差。推导见旁线 <span class="term" data-panel="pi-freq">PI 输出频率</span>。</p>
+
+  <div class="eq-row"><div class="eq">$$\theta_p=\int_0^t\omega_p\,d\tau=\omega_0t+\int_0^t\!\left(k_pv_q+k_ix\right)d\tau\tag{1-7}$$</div><span class="eq-no">(1-7)</span></div>
+
+  <div class="diagram">
+    <p class="diagram-cap">图 01-2　SRF-PLL 控制框图（(1-3)—(1-7) 的图形版）</p>
+    <div class="dgm">
+      <div class="box">$v_{abc}$<small>PCC 实测</small></div>
+      <div class="arrow">→</div>
+      <div class="box">Clarke<small>(1-2)</small></div>
+      <div class="arrow">→</div>
+      <div class="box acc">Park<small>(1-3)，用 $\theta_p$</small></div>
+      <div class="arrow">→</div>
+      <div class="box warm">$v_q$<small>相位误差信号</small></div>
+      <div class="arrow">→</div>
+      <div class="box">PI<small>$k_p+k_i/s$</small></div>
+      <div class="arrow">→</div>
+      <div class="box">$\oplus$<small>$+\omega_0$ 前馈</small></div>
+      <div class="arrow">→</div>
+      <div class="box">$\int$<small>VCO</small></div>
+      <div class="arrow">→</div>
+      <div class="box acc">$\theta_p$</div>
+    </div>
+    <p class="dgm feed">$\theta_p$ 回到 Park 变换构成闭环。环内两个积分器（PI 的 $k_i$ 支路 + VCO）→ II 型环路 → 相位无静差。</p>
+  </div>
+
+  <h4>第 6 步｜消去 $\theta_p$，得到摆方程</h4>
+  <p>对 $\gamma=\theta_g-\theta_p$ 求导，代入 (1-6)(1-7)：</p>
+  <div class="eq-row"><div class="eq">$$\dot\gamma=\omega_0-\omega_p=-\left(k_pU\sin\gamma+k_ix\right)\tag{1-8}$$</div><span class="eq-no">(1-8)</span></div>
+  <p class="why"><b>由什么推来：</b>$\dot\theta_g=\omega_0$（设电网频率恒定），$\dot\theta_p=\omega_p$。再对 (1-8) 求导并用 $\dot x=v_q=U\sin\gamma$：</p>
+  <div class="eq-row"><div class="eq">$$\ddot\gamma+k_pU\cos\gamma\,\dot\gamma+k_iU\sin\gamma=0\tag{1-9}$$</div><span class="eq-no">(1-9)</span></div>
+  <p class="why"><b>这就是 GFL 暂态同步稳定的核心方程。</b>与单摆同构，但<b>阻尼系数 $k_pU\cos\gamma$ 不是常数</b>——它随功角变化，这一点决定了一切。</p>
+
+  <h4>第 7 步｜能量函数与稳定域</h4>
+  <p>用 $\dot\gamma$ 乘 (1-9) 并积分（为什么这样构造，见 <span class="term" data-panel="energyfn">能量函数构造</span>）：</p>
+  <div class="eq-row"><div class="eq">$$E(\gamma,\dot\gamma)=\tfrac12\dot\gamma^2+k_iU\left(1-\cos\gamma\right)\tag{1-10}$$</div><span class="eq-no">(1-10)</span></div>
+  <p class="why"><b>由什么推来：</b>$\ddot\gamma\dot\gamma=\frac{d}{dt}\left(\frac12\dot\gamma^2\right)$，$k_iU\sin\gamma\,\dot\gamma=\frac{d}{dt}\left[-k_iU\cos\gamma\right]$。含阻尼项的那一项不能写成全微分，所以 (1-10) 只在 $k_p=0$（无阻尼）时严格守恒；有阻尼时它单调衰减，仍可作 Lyapunov 函数用。</p>
+  <p>把 $\gamma=\pm90^\circ$ 代入：$\cos90^\circ=0$，阻尼项 $k_pU\cos\gamma\to0$。<b>$|\gamma|&gt;90^\circ$ 时 $\cos\gamma&lt;0$，阻尼为负</b>，任何微小扰动都被放大。因此 GFL 的稳定域天然被限制在 $|\gamma|&lt;90^\circ$——这是与同步机最本质的区别（同步机可以跑到接近 $90^\circ$ 功角而不自激）。</p>
+
+  <h4>第 8 步｜限流与 SCR 的硬约束</h4>
+  <p>跟网变流器是电流源，<span class="term" data-panel="ilimit">电流限幅</span>是它的"天性"。设端电压 $U_p$、并网电抗 $X$、电流与端电压同相：</p>
+  <div class="eq-row"><div class="eq">$$U_p=U\cos\gamma,\qquad XI=U\sin\gamma\;\Rightarrow\;P=\tfrac32U_pI=\tfrac32I\sqrt{U^2-X^2I^2}\tag{1-11}$$</div><span class="eq-no">(1-11)</span></div>
+  <p class="why"><b>由什么推来：</b>相量三角形（$U_p$ 与 $XI$ 正交合成 $U$），再对 $I$ 求极值 $dP/dI=0$，得 $I=U/(\sqrt2X)$：</p>
+  <div class="eq-row"><div class="eq">$$P_{\max}=\frac{0.75\,U^2}{X}\;\Rightarrow\;\mathrm{SCR}=\frac1X\ge\frac{1}{0.75}\approx1.33\quad(U=1,\,P_m=1)\tag{1-12}$$</div><span class="eq-no">(1-12)</span></div>
+  <p><span class="deriv">【推导】</span>(1-12) 是<b>静态</b>下界：SCR 低于 1.33 时无论控制多快都送不出 1 pu。实际动态阈值更高（文献常引 1.5–2.0），因为还要扣除 PLL 动态、电流环延迟与无功占用的裕度。</p>
+
+  <h4>第 9 步｜等面积定则与临界切除角</h4>
+  <p>把 GFL 等值成"内电势 $E$ 经 $X$ 接入电网"，故障为机端三相短路（$P_f\approx0$）：</p>
+  <div class="eq-row"><div class="eq">$$A_{acc}=\int_{\delta_0}^{\delta_c}P_m\,d\delta=P_m(\delta_c-\delta_0)\tag{1-13}$$</div><span class="eq-no">(1-13)</span></div>
+  <div class="eq-row"><div class="eq">$$A_{dec}=\int_{\delta_c}^{\pi/2}\left(\frac{1.5UE}{X}\sin\delta-P_m\right)d\delta=\frac{1.5UE}{X}\cos\delta_c-P_m\left(\frac{\pi}{2}-\delta_c\right)\tag{1-14}$$</div><span class="eq-no">(1-14)</span></div>
+  <p class="why"><b>由什么推来：</b>减速面积的积分上限取 $\pi/2$，因为 $|\delta|&gt;90^\circ$ 后阻尼变负（第 7 步），曲线不再提供正的减速能力。这一步是 GFL 与同步机算式的分水岭。令 $A_{acc}=A_{dec}$ 得超越方程：</p>
+  <div class="eq-row"><div class="eq">$$P_m(\delta_{cc}-\delta_0)=\frac{1.5UE}{X}\cos\delta_{cc}-P_m\left(\frac{\pi}{2}-\delta_{cc}\right)\tag{1-15}$$</div><span class="eq-no">(1-15)</span></div>
+  <p>数值解出 $\delta_{cc}$ 后，临界切除时间按等加速估算：</p>
+  <div class="eq-row"><div class="eq">$$t_{cr}=\sqrt{\frac{4H\left(\delta_{cc}-\delta_0\right)}{\omega_0P_m}}\tag{1-16}$$</div><span class="eq-no">(1-16)</span></div>
+  <p><span class="judge">【判断】</span>GFL 没有物理转子，(1-16) 里的 $H$ 是把 PLL 动态折算成摇摆方程后的<b>等效惯性</b>，只能用于量级估计。严格算 $t_{cr}$ 要对方程 (1-9) 数值积分。</p>
+
+  <h3 id="s01-3">3. 判据与临界条件</h3>
+  <table>
+    <thead><tr><th>判据</th><th>条件</th><th>用途</th></tr></thead>
+    <tbody>
+      <tr><td>存在性</td><td>$U\ge P_m/(1.5I_{\max})$</td><td>故障期间还有没有平衡点；不满足只能尽快切除</td></tr>
+      <tr><td>静态功率</td><td>$\mathrm{SCR}\ge1.33$（$U=1,P_m=1$）</td><td>规划阶段筛掉过弱电网</td></tr>
+      <tr><td>动态</td><td>$\delta(t_{cl})\le\delta_{cc}$ 且 $\dot\delta\le\dot\gamma_c$</td><td>校验保护切除时间是否够快</td></tr>
+    </tbody>
+  </table>
+  <p>三条判据是递进关系：存在性不满足，后两条无意义；静态不满足，动态一定不满足。</p>
+
+  <h3 id="s01-4">4. 算例与曲线</h3>
+  <p><b>参数</b>：$U=E=1.0$、$P_m=1.0$、$H=4$ s、$f_0=50$ Hz、机端三相短路、失稳边界 $90^\circ$。</p>
+
+  <div class="plot-card">
+    <p class="plot-cap"><b>图 01-3</b>　临界切除角随短路比变化。所用公式：(1-15)；横轴 SCR 从 1.2 到 6。</p>
+    <div class="plot" data-plot="gfl_dcc"></div>
+  </div>
+
+  <div class="plot-card">
+    <p class="plot-cap"><b>图 01-4</b>　临界切除时间随等效惯量变化（SCR = 2）。所用公式：(1-16)，随 $H$ 呈 $\sqrt{H}$ 增长。</p>
+    <div class="plot" data-plot="gfl_tcr_h"></div>
+  </div>
+
+  <div class="plot-card">
+    <p class="plot-cap"><b>图 01-5</b>　相平面稳定域边界（归一化）。所用公式：(1-10) 令 $E=k_iU$，得 $\dot\gamma/\sqrt{k_iU}=\pm\sqrt{2\cos\gamma}$；边界在 $\pm90^\circ$ 处收拢为零。</p>
+    <div class="plot" data-plot="gfl_basin"></div>
+  </div>
+
+  <table>
+    <thead><tr><th>SCR</th><th>$X=1/\mathrm{SCR}$</th><th>$\delta_0$</th><th>$\delta_{cc}$</th><th>$t_{cr}$</th></tr></thead>
+    <tbody>
+      <tr><td class="num">5.0</td><td class="num">0.200</td><td class="num">7.7°</td><td class="num">79.0°</td><td class="num">252 ms</td></tr>
+      <tr><td class="num">3.0</td><td class="num">0.333</td><td class="num">12.8°</td><td class="num">72.6°</td><td class="num">230 ms</td></tr>
+      <tr><td class="num">2.0</td><td class="num">0.500</td><td class="num">19.5°</td><td class="num">65.8°</td><td class="num">203 ms</td></tr>
+      <tr><td class="num">1.5</td><td class="num">0.667</td><td class="num">26.4°</td><td class="num">60.4°</td><td class="num">174 ms</td></tr>
+      <tr><td class="num">1.2</td><td class="num">0.833</td><td class="num">33.7°</td><td class="num">56.9°</td><td class="num">144 ms</td></tr>
+    </tbody>
+  </table>
+  <p><b>读表</b>：SCR 从 3.0 降到 1.2，$t_{cr}$ 从 230 ms 压到 144 ms，<b>弱网把允许的切除时间压缩了近 40%</b>；若按同步机的 $\delta_{\max}=180^\circ-\delta_0$ 算，同一组参数会得到明显偏乐观的结果。</p>
+
+  <h3 id="s01-5">5. 常见误区</h3>
+  <div class="pit"><p><span class="wrong">错</span>：把 PLL 当成线性二阶系统，用阻尼比 $\zeta$ 判断暂态是否失稳。<br><span class="right">对</span>：$\zeta$ 只描述小扰动；大扰动下阻尼系数 $k_pU\cos\gamma$ 随 $\gamma$ 变号，(1-9) 是非线性方程，必须用能量/相平面判。</p></div>
+  <div class="pit"><p><span class="wrong">错</span>：认为"限流倍数越大越稳"。<br><span class="right">对</span>：限流饱和会把变流器从电压源切成电流源，等效增益突变；倍数过大还会使故障期间的无功占用增加，抬高恢复后的电压，反而缩小裕度（02 块给了定量版本）。</p></div>
+  <div class="pit"><p><span class="wrong">错</span>：用 $180^\circ-\delta_0$ 当减速面积上限。<br><span class="right">对</span>：GFL 的上限是 $90^\circ$，因为阻尼在 $90^\circ$ 处过零。这是本章最值得记住的修正。</p></div>
+
+  <h3 id="s01-6">6. 自测</h3>
+  <div class="quiz">
+    <ol>
+      <li>用 (1-12) 判断：$U=0.9$、$P_m=0.8$、$X=0.8$ 时，静态上能不能送出 0.8 pu？</li>
+      <li>把 (1-9) 中的 $k_p$ 增大一倍，稳定域会变大还是变小？为什么？</li>
+      <li>为什么 PLL 的 PI 输出必须定义成角频率，而不能直接输出角度？</li>
+    </ol>
+    <details>
+      <summary>参考答案</summary>
+      <p>1. $P_{\max}=0.75\times0.81/0.8=0.759&lt;0.8$，静态就送不出，动态必然失稳。</p>
+      <p>2. 不变大也不变小——$k_p$ 只改阻尼大小，不改 $\cos\gamma$ 的符号，边界仍在 $90^\circ$；但 $k_p$ 过大会放大噪声、加剧与电流环的耦合。</p>
+      <p>3. 相位是频率的积分。PI 输出角度则环路中只有一个积分器（I 型），对相位阶跃有稳态误差；输出频率经 VCO 再积分，构成 II 型环路，相位无静差。</p>
+    </details>
+  </div>
+
+  <p class="doc-foot">本块对应讲义 <code>01-跟网GFL暂态同步稳定.md</code>。旁线：Clarke、Park、PLL 小信号线性化 ★、PI 输出频率、电流限幅、能量函数、等面积定则、SCR。</p>
+</section>

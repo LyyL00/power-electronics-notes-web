@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>变流器暂态同步稳定 · 交互讲义</title>
+<style>
+__CSS__
+</style>
+<script>
+window.MathJax = {
+  tex: {inlineMath: [['$','$'],['\\(','\\)']], displayMath: [['$$','$$'],['\\[','\\]']], tags: 'none'},
+  svg: {fontCache: 'global'},
+  options: {skipHtmlTags: ['script','noscript','style','textarea','pre','code']}
+};
+</script>
+<script id="MathJax-script" src="data:text/javascript;base64,__MATHJAX_B64__"></script>
+</head>
+<body>
+<div id="progress"></div>
+
+<aside id="toc">
+  <div class="toc-title">目录</div>
+  <nav id="toc-list"></nav>
+  <div class="toc-foot">
+    <span class="hint-dot"></span> 虚线下划线 = 可点开的旁线说明
+  </div>
+</aside>
+
+<main id="doc">
+  <header class="doc-head">
+    <h1>变流器暂态同步稳定</h1>
+    <p class="sub">跟网 · 构网 · 混合 · 多机 —— 从节点电压电流一路推到判据</p>
+    <p class="lead">每块只做三件事：把主线推导补齐到不跳步、把挡路的名词收进旁线面板、把"参数一变结论怎么变"画成能悬停读数的曲线。</p>
+  </header>
+__SECTIONS__
+</main>
+
+<div id="panel-mask" class="hidden"></div>
+<div id="panel" class="hidden" role="dialog" aria-modal="true">
+  <div class="panel-bar">
+    <span class="panel-title"></span>
+    <span class="panel-btns">
+      <button id="panel-zoom" title="放大 / 还原">放大</button>
+      <button id="panel-close" title="关闭 (Esc)">关闭</button>
+    </span>
+  </div>
+  <div class="panel-body"></div>
+</div>
+
+<script>
+__PLOTS__
+</script>
+<script>
+__PANELS__
+</script>
+<script>
+__APP__
+</script>
+</body>
+</html>

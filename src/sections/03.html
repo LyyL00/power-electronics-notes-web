@@ -1,0 +1,182 @@
+<section class="blk" id="s03">
+  <h2><span class="tag">03</span>混合系统：时间尺度分离、慢流形与稳定域</h2>
+
+  <div class="brief">
+    <h4>一页速览</h4>
+    <ul>
+      <li><b>问题</b>：GFL 的锁相环（毫秒级）与 GFM 的功率同步环（秒级）接在同一电网上，暂态稳定能不能拆成快、慢两层来算？</li>
+      <li><b>核心结论</b>：能拆，但有三个前提——$\varepsilon$ 足够小、快子系统在每个冻结的 $\delta$ 上都指数稳定、边界层在临界切除时间之前衰减完。任一条不成立，只能用全阶模型。</li>
+      <li><b>关键公式</b>：$\varepsilon\dot z=g(\delta,z)$、$\dot\delta=f(\delta,z)$，令 $\varepsilon\to0$ 得慢流形 $z=h(\delta)$，降阶为 $\dot\delta=f(\delta,h(\delta))$。</li>
+      <li><b>工程含义</b>：典型参数下 $r_T=2H/\tau_f=40\sim800$，分层有数量级依据；但深故障、限流切换、PLL 带宽分散会让分层失效。</li>
+      <li><b>对应选题</b>：分解失效的定量边界、限流感知的快子系统判据、慢流形上的降维吸引域。</li>
+    </ul>
+  </div>
+
+  <h3 id="s03-0">0. 本章定位</h3>
+  <p>01 块把 GFL 的失稳归到 PLL 的"跟不动"，02 块把 GFM 的失稳归到"曲线被削平"。本章把两者放进同一个系统：<b>既然两个失稳机理的时间尺度差了两个数量级，能不能分别判、再拼起来？</b>答案是"多数情况下能，但要付三张'准考证'"。04 块再把单机慢流形推广到多构网耦合。</p>
+
+  <h3 id="s03-1">1. 物理图景</h3>
+  <p>故障发生，母线电压跌落。GFL 的 PLL 在几毫秒内感到相位变化，电流环在更短的时间内调整注入电流；GFM 的虚拟转子因为有惯量，功角在几百毫秒内才明显移动。于是系统天然分成两条通道：</p>
+
+  <div class="diagram">
+    <p class="diagram-cap">图 03-1　混合系统拓扑与两条通道（符号与 (3-3)(3-5) 一致）</p>
+    <div class="dgm">
+      <div class="box acc">GFL 支路<small>PLL + 电流环，$\tau_f=10\sim50$ ms</small></div>
+      <div class="arrow">→</div>
+      <div class="box">并网阻抗 $X_1$<small>电流源外特性</small></div>
+      <div class="arrow">→</div>
+      <div class="box warm">PCC<small>端电压 $V_g\angle\theta_g$</small></div>
+      <div class="arrow">→</div>
+      <div class="box">电网 $X_g$<small>$\mathrm{SCR}=1/X_g$</small></div>
+    </div>
+    <div class="dgm" style="margin-top:10px">
+      <div class="box acc">GFM 支路<small>功率同步环，$2H=2\sim8$ s</small></div>
+      <div class="arrow">→</div>
+      <div class="box">并网阻抗 $X_2$<small>电压源外特性</small></div>
+      <div class="arrow">→</div>
+      <div class="box warm">同一 PCC</div>
+      <div class="lbl">← 两条支路在 PCC 汇合：快通道改电流，慢通道改功角，互相通过 $V_g$ 耦合</div>
+    </div>
+    <p class="dgm feed">快通道（ms）：PLL、电流环、滤波、限流；慢通道（s）：虚拟惯量、功角、能量。快通道把 $V_g$ 当缓变参数，慢通道只感受快通道平均后的功率。</p>
+  </div>
+
+  <p>"快跟慢、慢看平均"就是奇异摄动分解的物理基础（见 <span class="term" data-panel="timescale">时间尺度分解</span>）。但它只在快通道确实够快、且快通道自身稳定的前提下成立——这正是本章要量化的东西。</p>
+
+  <h3 id="s03-2">2. 主线推导</h3>
+
+  <h4>第 1 步｜两个同步环的时间常数</h4>
+  <p>把同步环近似成一阶惯性环节，带宽与时间常数互为倒数：</p>
+  <div class="eq-row"><div class="eq">$$\tau=\frac{1}{2\pi f_b}\tag{3-1}$$</div></div>
+  <p class="why"><b>单位陷阱先说清：</b>文献里"PLL 带宽 20–100"单位经常混用。若 $f_b=20\sim100$ <b>Hz</b>，则 $\tau=1.6\sim8$ ms；若 $\tau=10\sim50$ ms，反算 $f_b=3.2\sim16$ Hz，即 $20\sim100$ <b>rad/s</b>。<b>"20–100 Hz"与"10–50 ms"不是同一组参数</b>，不能同时用。本章取保守值 $\tau_f=10\sim50$ ms。</p>
+  <p>GFM 侧用能量时间常数 $2H$（$H=1\sim4$ s，故 $2H=2\sim8$ s），定义无量纲时间尺度比：</p>
+  <div class="eq-row"><div class="eq">$$r_T=\frac{2H}{\tau_f},\qquad \varepsilon=\frac{1}{r_T}=\frac{\tau_f}{2H}\tag{3-2}$$</div></div>
+  <p class="why"><b>由什么推来：</b>纯粹是"慢时间常数 ÷ 快时间常数"。代入数值：$r_T=40\sim800$，$\varepsilon\approx0.0013\sim0.025$。<b>下界也已超过一个数量级</b>，这就是"可以分层"的数量级依据。但这是典型值，具体系统要用实测带宽重算——见 <span class="term" data-panel="mixratio">混合比与尺度比</span>。</p>
+
+  <h4>第 2 步｜划分快慢状态</h4>
+  <table>
+    <thead><tr><th>通道</th><th>状态</th><th>典型时间尺度</th><th>物理作用</th></tr></thead>
+    <tbody>
+      <tr><td>慢</td><td>$\delta,\ \omega$（GFM 功角与角频率）</td><td>$2H=2\sim8$ s，等效带宽 0.1–2 Hz</td><td>功率不平衡缓慢加速</td></tr>
+      <tr><td>快</td><td>$z=[\theta_{pll},\Delta\omega_{pll},i_d,i_q,v_{dc}]^T$</td><td>PLL 10–50 ms；电流环 1–10 ms</td><td>跟踪端电压相位、调节注入电流</td></tr>
+    </tbody>
+  </table>
+  <p class="why"><b>为什么这样分：</b>分界不看"是谁的设备"，只看<b>闭环带宽</b>。同一台 GFL 的直流电压环可能落在中间尺度（几十到几百毫秒），此时它既不能算快也不能算慢，是分解最容易出错的地方。</p>
+
+  <h4>第 3 步｜写成奇异摄动标准形</h4>
+  <div class="eq-row"><div class="eq">$$\frac{d\delta}{dt}=\omega_0(\omega-1),\qquad 2H\frac{d\omega}{dt}=P_{\mathrm{ref}}-P_e(\delta,z)-D(\omega-1)\tag{3-3}$$</div></div>
+  <div class="eq-row"><div class="eq">$$\varepsilon\frac{dz}{dt}=g(\delta,z,V_g,I_{\max})\tag{3-4}$$</div></div>
+  <p class="why"><b>由什么推来：</b>(3-3) 就是 02 块的摇摆方程，只是把 $P_e$ 写成 $\delta$ 与快状态 $z$ 的函数；(3-4) 把 PLL、电流环、限流逻辑打包，$\varepsilon$ 小意味着"同样的 $g$ 能产生大得多的导数"。$V_g$ 是 GFM 建立的端电压，$I_{\max}$ 是限流值——<b>两者都是分段结构的来源</b>。</p>
+
+  <h4>第 4 步｜换到快时间尺度</h4>
+  <p>令 $\tau=t/\varepsilon$：</p>
+  <div class="eq-row"><div class="eq">$$\frac{d\delta}{d\tau}=\varepsilon f(\delta,z),\qquad \frac{dz}{d\tau}=g(\delta,z,V_g,I_{\max})\tag{3-5}$$</div></div>
+  <p class="why"><b>读法：</b>在快时间轴上，慢状态的变化率被乘了 $\varepsilon$，几乎不动；快状态独自演化。<b>这就是"冻结 $\delta$ 看快子系统"的数学出处</b>，不是随手做的假设。</p>
+
+  <h4>第 5 步｜令 $\varepsilon\to0$：边界层与慢流形</h4>
+  <div class="eq-row"><div class="eq">$$0=g(\delta,z,V_g,I_{\max})\;\Rightarrow\;z=h(\delta)\;\Rightarrow\;\frac{d\delta}{dt}=f\big(\delta,h(\delta)\big)\tag{3-6}$$</div></div>
+  <p class="why"><b>由什么推来：</b>(3-4) 左边趋于零，快动态退化成代数方程，解出准稳态 $z=h(\delta)$，再代回 (3-3)。物理上：<b>GFL 瞬间跟上 GFM 的端电压，于是整个混合系统在慢时间尺度上"看起来像一台 GFM"，只是功率—角曲线换成了 $P_e^{sm}(\delta)=P_e(\delta,h(\delta))$。</b></p>
+  <p><span class="judge">【判断】</span>"混合系统等效为一台 GFM"这个说法只在慢流形上成立，且等效惯量、等效阻尼都不是两台机器参数的简单平均——它们由 $h(\delta)$ 的斜率决定。</p>
+
+  <h4>第 6 步｜分解成立的三张"准考证"</h4>
+  <p>奇异摄动不是恒等式，Tikhonov 定理给的是<b>充分条件</b>（详见 <span class="term" data-panel="tikh">Tikhonov 定理</span>）：</p>
+  <ol>
+    <li><b>尺度分离</b>：$\varepsilon\ll1$，快慢频带不重叠。工程上取 $\varepsilon\le0.1$（即 $r_T\ge10$）作为可用门槛。</li>
+    <li><b>快子系统指数稳定</b>：对关注范围内每个冻结的 $\delta$，$\max\mathrm{Re}\,\lambda(J_f)<0$，$J_f=\partial g/\partial z|_{z=h(\delta)}$。且<b>限流前后两种模式都要查</b>。</li>
+    <li><b>边界层及时衰减</b>：初始快变量偏差以 $e^{-\sigma_0 t}$ 收敛，衰减到 5% 需 $t\approx3/\sigma_0$；这个时间必须远小于临界切除时间。</li>
+  </ol>
+  <div class="eq-row"><div class="eq">$$J_f=\left.\frac{\partial g}{\partial z}\right|_{z=h(\delta)},\qquad \max_i\mathrm{Re}\,\lambda_i(J_f)\le-\sigma_0<0\tag{3-7}$$</div></div>
+  <p>任一条不满足时的四类典型场景（深故障 PLL 先失锁、限流切换、带宽分散、切除瞬间相位跳变）见 <span class="term" data-panel="epsfail">分解失效</span>。</p>
+  <p><span class="fact">【事实】</span>三条件里最容易忽略的是第三条：故障清除瞬间的相位跳变会激起强快模态，若切除时刻正好落在边界层内，慢流形判据会给出<b>偏乐观</b>的结论——这是"仿真说稳、现场失步"的常见来源。</p>
+
+  <h4>第 7 步｜慢流形上的等面积判据</h4>
+  <div class="eq-row"><div class="eq">$$A_{\mathrm{acc}}=\int_{\delta_0}^{\delta_c}\left[P_{\mathrm{ref}}-P_e^{sm-}(\delta)\right]d\delta,\qquad A_{\mathrm{dec}}=\int_{\delta_c}^{\delta_u}\left[P_e^{sm+}(\delta)-P_{\mathrm{ref}}\right]d\delta\tag{3-8}$$</div></div>
+  <p class="why"><b>由什么推来：</b>把 (3-6) 当成一台等效 GFM，直接套用 02 块的等面积定则；上标 $-$、$+$ 分别表示故障期间与切除后。<b>唯一区别</b>：曲线不是原始 $EU\sin\delta/X$，而是消去快变量后的 $P_e^{sm}(\delta)$。</p>
+  <div class="eq-row"><div class="eq">$$A_{\mathrm{acc}}(\delta_c)=A_{\mathrm{dec}}(\delta_c)\;\Rightarrow\;\delta_{cc}\tag{3-9}$$</div></div>
+
+  <h4>第 8 步｜临界切除时间</h4>
+  <div class="eq-row"><div class="eq">$$t_{cr}=\int_{\delta_0}^{\delta_{cc}}\frac{d\delta}{\omega_0\,[\omega(\delta)-1]}\tag{3-10}$$</div></div>
+  <p class="why"><b>由什么推来：</b>能量关系 $\frac{H}{\omega_s}\dot\delta^2=A_{acc}(\delta)$ 分离变量（与 02 块 (2-10) 同式）。若故障期间 $P_e^{sm-}$ 近似为常数 $P_f$，则加速度恒定，可直接积出：</p>
+  <div class="eq-row"><div class="eq">$$\delta(t)-\delta_0=\frac{\omega_0\left(P_{\mathrm{ref}}-P_f\right)}{4H}t^2\tag{3-11}$$</div></div>
+  <p class="why"><b>量级感：</b>本例中系数为 $15.7\ \mathrm{rad/s^2}$，$t_{cr}\approx0.31$ s——比 PLL 的几十毫秒大一个数量级，<b>这正是"先让快子系统收敛、再判慢流形"在数量级上自洽的证据</b>。反过来，若 PLL 在几十毫秒内就失锁，这个 0.31 s 毫无意义。</p>
+
+  <h3 id="s03-3">3. 判据汇总</h3>
+  <table>
+    <thead><tr><th>层次</th><th>判据</th><th>回答什么</th><th>不满足时</th></tr></thead>
+    <tbody>
+      <tr><td>尺度</td><td>$\varepsilon=\tau_f/(2H)\le0.1$</td><td>能不能分层</td><td>改用全阶模型（<span class="term" data-panel="revtime">反向时间积分</span>）</td></tr>
+      <tr><td>快</td><td>$\max\mathrm{Re}\,\lambda(J_f)<0$（限流前后都查）</td><td>GFL 跟不跟得上</td><td>PLL 失锁，慢流形不存在</td></tr>
+      <tr><td>边界层</td><td>$3/\sigma_0\ll t_{cr}$</td><td>初始偏差衰减完没有</td><td>判据偏乐观</td></tr>
+      <tr><td>慢</td><td>$A_{\mathrm{acc}}(\delta_{cc})=A_{\mathrm{dec}}(\delta_{cc})$</td><td>功角会不会跑飞</td><td>失步，需切机/降载</td></tr>
+    </tbody>
+  </table>
+
+  <h3 id="s03-4">4. 算例与曲线</h3>
+  <p><b>参数</b>：$S_{base}=100$ MVA、$V_g=1.0$、$E'=1.1$、$X=0.5$、$P_{\mathrm{ref}}=0.7$、$H=3.0$ s、$D=0$。故障前 $P_e=2.2\sin\delta$，故 $\delta_0=\arcsin(0.7/2.2)=0.324$ rad $=18.6^\circ$；故障期间 $P_e^-=0.1$；切除后恢复 $P_e^+=2.2\sin\delta$。</p>
+  <p>故障后不稳定平衡点 $\delta_u=\pi-\delta_0=2.818$ rad $=161.4^\circ$。二分求解 (3-9) 得 $\delta_{cc}=1.794$ rad $=102.8^\circ$，此时 $A_{\mathrm{acc}}=A_{\mathrm{dec}}=0.883$ pu·rad。</p>
+  <p><b>复算</b>：$A_{\mathrm{acc}}=0.6\times(1.794-0.324)=0.882$；$A_{\mathrm{dec}}=\left[-2.2\cos\delta-0.7\delta\right]_{1.794}^{2.818}=0.115-(-0.768)=0.883$。两边相等，$\delta_{cc}$ 正确。</p>
+  <p>再由 (3-11)：$0.5\times314.16\times0.1\times t^2=1.470$，得 $t_{cr}=0.306$ s。</p>
+
+  <div class="plot-card">
+    <p class="plot-cap"><b>图 03-2</b>　加速面积与减速面积随切除角的变化，交点即 $\delta_{cc}$。所用公式：(3-8)(3-9)，$P_{\mathrm{ref}}=0.7$、$P_e^-=0.1$、$P_e^+=2.2\sin\delta$。</p>
+    <div class="plot" data-plot="mix_area"></div>
+  </div>
+  <p><b>看图</b>：$A_{\mathrm{acc}}$ 随 $\delta_c$ 线性增长（被积函数是常数 $0.6$），$A_{\mathrm{dec}}$ 是凹的（被积函数 $2.2\sin\delta-0.7$ 在 $\delta_u$ 附近趋于零）。<b>两线只有一个交点</b>，这就是"临界切除角唯一"的几何原因；把鼠标停在交点附近可以读出两条面积的具体数值。</p>
+
+  <div class="plot-card">
+    <p class="plot-cap"><b>图 03-3</b>　临界切除时间随惯量常数的变化。所用公式：(3-11)，$t_{cr}\propto\sqrt{H}$。</p>
+    <div class="plot" data-plot="mix_tc_h"></div>
+  </div>
+  <p><b>看图</b>：$H$ 从 3 s 加到 6 s，$t_{cr}$ 只从 306 ms 增到 433 ms（$\sqrt2$ 倍）。<b>惯量的收益是开方的</b>，这条曲线可以直接用来回答"再加一倍的 $J$ 能多撑多久"。</p>
+
+  <div class="plot-card">
+    <p class="plot-cap"><b>图 03-4</b>　边界层时间 $t_{bl}\approx3\tau_f/(2\pi)$ 占临界切除时间的比例，水平线为 10% 门槛。所用公式：$t_{bl}\approx3\tau_f/(2\pi)$。</p>
+    <div class="plot" data-plot="mix_bl"></div>
+  </div>
+  <p><b>看图</b>：$\tau_f=50$ ms 时边界层只占 $t_{cr}$ 的 7.8%，第三条准考证很宽裕；但同样 50 ms 若发生在一个 $t_{cr}$ 只有 150 ms 的快系统里，占比升到 15.9%，判据开始偏乐观。<b>占比与 $\tau_f$ 成正比、与 $t_{cr}$ 成反比</b>，所以"PLL 慢一点"和"故障切除快一点"会同时恶化这条判据——这也解释了为什么快速保护配合低带宽 PLL 是危险组合。</p>
+
+  <table>
+    <thead><tr><th>量</th><th>数值</th><th>来源</th></tr></thead>
+    <tbody>
+      <tr><td>$\delta_0$</td><td class="num">18.6°</td><td>$\arcsin(0.7/2.2)$</td></tr>
+      <tr><td>$\delta_u$</td><td class="num">161.4°</td><td>$\pi-\delta_0$</td></tr>
+      <tr><td>$\delta_{cc}$</td><td class="num">102.8°</td><td>(3-9) 二分</td></tr>
+      <tr><td>$A_{acc}=A_{dec}$</td><td class="num">0.883 pu·rad</td><td>(3-8)</td></tr>
+      <tr><td>$t_{cr}$</td><td class="num">306 ms</td><td>(3-11)</td></tr>
+      <tr><td>$r_T$（$\tau_f=50$ ms）</td><td class="num">120</td><td>(3-2)</td></tr>
+    </tbody>
+  </table>
+
+  <h3 id="s03-5">5. 常见误区</h3>
+  <div class="pit"><p><span class="wrong">错</span>：把"GFL 快、GFM 慢"当常识直接分层，不检查 $\varepsilon$。<br><span class="right">对</span>：先用 (3-2) 算出 $r_T$ 和 $\varepsilon$。多台 GFL 带宽分散时不存在单一 $\varepsilon$，要按参与因子聚类成分段尺度比。</p></div>
+  <div class="pit"><p><span class="wrong">错</span>：只在未限流模式下检查 $J_f$ 的特征值。<br><span class="right">对</span>：限流把 $g$ 变成分段函数，切换前后的平衡点、稳定性都可能不同；要分别查未限流、限流、以及切换面附近（可能出现极限环或滑动模态）。</p></div>
+  <div class="pit"><p><span class="wrong">错</span>：把"故障后存在稳定平衡点"当成"暂态稳定"。<br><span class="right">对</span>：平衡点存在只是必要条件；还要看切除时刻的状态是否落在吸引域内（见 <span class="term" data-panel="basin">吸引域</span>）。这正是临界切除时间要做的事。</p></div>
+  <div class="pit"><p><span class="wrong">错</span>：把"广义同步"当成"GFL 与 GFM 轨迹完全相同"。<br><span class="right">对</span>：广义同步只要求 $z=h(\delta)$ 这种函数约束，允许幅值相位不同（见 <span class="term" data-panel="gsync">广义同步</span>）。</p></div>
+
+  <h3 id="s03-6">6. 可写的选题</h3>
+  <table>
+    <thead><tr><th>方向</th><th>修补的缺口</th><th>需要的新公式</th><th>适合期刊</th></tr></thead>
+    <tbody>
+      <tr><td>自适应时间尺度分解</td><td>多台 GFL 的 PLL 带宽分散，单一 $\varepsilon$ 不成立</td><td>按参与因子聚类，构造分段时间尺度比 $\varepsilon_i$</td><td>电力系统自动化、电网技术</td></tr>
+      <tr><td>限流感知的快子系统判据</td><td>现有判据只看未限流模式</td><td>限流前后雅可比切换条件与极限环判据</td><td>中国电机工程学报</td></tr>
+      <tr><td>慢流形上的稳定域边界</td><td>全阶反向积分维数过高</td><td>慢流形坐标下的降维误差上界</td><td>电网技术、高电压技术</td></tr>
+      <tr><td>混合系统临界切除时间</td><td>仿真法给不出边界解释</td><td>快慢分解与反向轨迹的混合算法</td><td>电力系统保护与控制</td></tr>
+    </tbody>
+  </table>
+
+  <h3 id="s03-7">7. 自测</h3>
+  <div class="quiz">
+    <ol>
+      <li>PLL 闭环时间常数 50 ms，按一阶近似带宽是多少 Hz？这与"带宽 100 Hz"矛盾吗？</li>
+      <li>写出奇异摄动标准形，并说明慢流形存在的三个条件。</li>
+      <li>快子系统判稳之后，为什么还要在慢流形上判功角稳定？</li>
+    </ol>
+    <details>
+      <summary>参考答案</summary>
+      <p>1. $f_b=1/(2\pi\tau)=3.2$ Hz。不矛盾：100 Hz 对应约 1.6 ms，50 ms 对应 3.2 Hz $=20$ rad/s——文献把 rad/s 简写成 Hz 了。</p>
+      <p>2. $\dot\delta=f(\delta,z)$、$\varepsilon\dot z=g(\delta,z)$；令 $\varepsilon\to0$ 得 $0=g$，孤立根 $z=h(\delta)$ 给出 $\dot\delta=f(\delta,h(\delta))$。三条件：$\varepsilon$ 足够小；快子系统在孤立根处指数稳定；初始边界层在关注时间之前衰减。</p>
+      <p>3. 快子系统稳定只说明 GFL 能跟上端电压，不代表 GFM 的功角不会在加速面积作用下越过不稳定平衡点。慢流形上的等效功率—角曲线仍可能失稳，必须再算 $\delta_{cc}$ 与 $t_{cr}$。</p>
+    </details>
+  </div>
+
+  <p class="doc-foot">本块对应讲义 <code>03-混合系统交互机制.md</code>。旁线：时间尺度分解、混合比、Tikhonov 定理、广义同步、反向时间积分、吸引域、四类失效。</p>
+</section>
